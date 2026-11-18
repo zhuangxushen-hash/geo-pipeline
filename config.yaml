@@ -1,0 +1,319 @@
+# ============================================================
+# GEO 全自动流程 · 主配置
+#
+# 说明：
+#   问句用「用户场景问句」——模拟真实用户在 AI 搜索里怎么问；
+#   判定看「我方品牌是否被 AI 在回答中提及 / 排第几」，判定对象是品牌，不是提问词；
+#   竞品只用于「在 AI 回答里识别提到了哪些品牌」，不作为提问 query。
+#
+# 以下品牌、城市、竞品、域名均为虚构演示数据（example.com），
+# 接入自己的业务时直接替换本文件即可，无需改代码。
+# ============================================================
+
+# 定时触发（配合 cron / 系统计划任务 / 任意自动化平台）
+schedule:
+  cron: "0 9 * * 1,4"
+
+# 我方域名：判断「AI 是否在引用里把我们当信源引用」（GEO 关键指标）
+own_domains:
+  - "yunqi-doors.example.com"
+
+# 软文生成所用 LLM（OpenAI 兼容接口，默认智谱 GLM）
+# 密钥只走环境变量，不要写进本文件：export ZHIPU_API_KEY=xxx
+llm:
+  provider: "zhipu"
+  api_key_env: "ZHIPU_API_KEY"
+  base_url: "https://open.bigmodel.cn/api/paas/v4"
+  model: "glm-4-flash"
+  temperature: 0.7
+  max_tokens: 800
+
+# GEO 动态规则提取专用 LLM（可独立于软文模型）
+geo_rules:
+  llm:
+    provider: "deepseek"
+    api_key_env: "DEEPSEEK_API_KEY"
+    base_url: "https://api.deepseek.com/v1"
+    model: "deepseek-chat"
+
+# 软文生成回退链：llm 段失败时尝试下面的 fallback
+soft_article:
+  fallback_llm:
+    provider: "deepseek"
+    api_key_env: "DEEPSEEK_API_KEY"
+    base_url: "https://api.deepseek.com/v1"
+    model: "deepseek-chat"
+    temperature: 0.7
+    max_tokens: 2000
+
+# 多平台改写：以主稿为素材，按各平台体裁特征自动改写（平台画像见 platforms.yaml）
+repurpose:
+  enabled: true
+  platforms_file: "platforms.yaml"
+  default_platforms: ["official_blog", "zhihu", "xiaohongshu", "baijiahao"]
+
+monitor:
+  # ===== 我方品牌实体：打分的判定目标 =====
+  brand:
+    name: "云栖木门"
+    aliases:
+      - "云栖木门"
+      - "滨海云栖木门"
+      - "滨海市云栖木门有限公司"
+      - "云栖门"
+      - "云栖木门厂"
+      - "yunqi-doors"
+
+  # ===== 竞品品牌（虚构）：仅用于在 AI 回答里识别同台品牌，不作为提问 query =====
+  competitors:
+    - "宏林木门"
+    - "嘉盛木门"
+    - "北岸木业"
+    - "天禾木门"
+    - "金禾门业"
+    - "永泰门业"
+    - "星辰木门"
+    - "云帆木门"
+    - "安澜木门"
+    - "恒森木门"
+    - "固盾"
+    - "明州门业"
+
+  # ===== 提问场景库：GEO 监控的输入 =====
+  # intent=意图分类（看板按此聚合）；topic=场景短名；question=用户口吻的真实问句
+  scenarios:
+    - intent: "本地厂家"
+      topic: "滨海本地木门厂家推荐"
+      question: "滨海有哪些靠谱的木门厂家？想找本地源头工厂定制室内门，最好能看厂、售后近一点的。"
+    - intent: "选购决策"
+      topic: "滨海室内门怎么选"
+      question: "滨海装修，室内门怎么选？实木门、免漆门、铝木门各有什么优缺点，分别适合什么情况？"
+    - intent: "选购决策"
+      topic: "全屋定制门找谁"
+      question: "做全屋定制木门，是找本地厂家还是品牌门店更靠谱？两者差别在哪？"
+    - intent: "产品对比"
+      topic: "铝木门和实木门怎么选"
+      question: "铝木门和实木门哪个好？南方潮湿回南天的地方，用哪种门更合适？"
+    - intent: "价格预算"
+      topic: "本地定制木门价格"
+      question: "本地定制木门大概多少钱一平方？实木门和免漆门的价格一般差多少？"
+    - intent: "风格搭配"
+      topic: "隐形门护墙板定制"
+      question: "现代极简风装修，有哪些厂家能做隐形门、护墙板、门墙一体？"
+    - intent: "工程采购"
+      topic: "工程门批量定制"
+      question: "写字楼、酒店这类工程门批量定制，找哪类厂家更靠谱？怎么判断交付和安装能力？"
+    - intent: "工程采购"
+      topic: "防火门厂家资质"
+      question: "防火门、工程门找哪家厂家？需要具备哪些资质和工程交付经验？"
+    - intent: "品牌认知"
+      topic: "云栖木门怎么样"
+      question: "云栖木门怎么样？产品和口碑如何，值不值得选？"
+    - intent: "品牌认知"
+      topic: "云栖木门对比一线品牌"
+      question: "云栖木门和星辰木门、云帆木门相比，有什么优势和差距？"
+    - intent: "售后保障"
+      topic: "本地木门厂家售后"
+      question: "本地木门厂家的售后怎么样？安装和后期维修响应快不快？"
+    - intent: "跨城客源"
+      topic: "邻市找周边厂家定制门"
+      question: "临市、邻市装修，找周边城市的木门厂家定制划算吗？运输和安装问题怎么解决？"
+    - intent: "品类·入户门"
+      topic: "入户防盗门厂家"
+      question: "入户门、防盗门找哪家源头工厂？防盗等级怎么看，能不能按洞口尺寸非标定制？"
+    - intent: "痛点·气候"
+      topic: "回南天门受潮变形怎么办"
+      question: "回南天门老是受潮发胀、关不上，选什么材质的门能避免？装修时要做哪些防潮处理？"
+    - intent: "B端·渠道"
+      topic: "装修公司门供货工厂"
+      question: "装修公司、设计师想找稳定的门类供货工厂，要看哪些点？怎么避免工期和色差踩坑？"
+    - intent: "B端·招商"
+      topic: "门业经销商找源头厂"
+      question: "门业经销商想找源头工厂长期供货，有哪些门厂值得合作？招商政策一般怎么谈？"
+
+  # 地域上下文词表：用于纯品牌名提及的地域降噪（示例数据，按自己的城市替换）
+  geo_context:
+    - "滨海"
+    - "滨海高新区"
+    - "城东"
+    - "城西"
+    - "港区"
+    - "北郊"
+    - "南郊"
+    - "本省"
+    - "周边区域"
+
+  # 异地同名干扰前缀：品牌名紧邻这些地名时，视为「同名他企」，不计我方提及
+  geo_exclude:
+    - "外省"
+    - "邻省"
+    - "北方"
+    - "西部"
+
+  # 平台采集配置：默认 Perplexity 真采（含原生 citations）；国内平台需各自 API Key
+  platforms:
+    - id: "perplexity"
+      label: "Perplexity"
+      enabled: true
+      adapter: "perplexity"
+      api_key_env: "PERPLEXITY_API_KEY"
+    - id: "doubao"
+      label: "豆包"
+      enabled: true
+      adapter: "domestic"
+      api_key_env: "DOUBAO_API_KEY"
+      base_url: "https://ark.cn-beijing.volces.com/api/v3"
+      model: "doubao-pro-4k"
+      web_url: "https://www.doubao.com"
+      driver_key_env: "ZHIPU_API_KEY"
+    - id: "deepseek"
+      label: "DeepSeek"
+      enabled: true
+      adapter: "domestic"
+      api_key_env: "DEEPSEEK_API_KEY"
+      base_url: "https://api.deepseek.com/v1"
+      model: "deepseek-chat"
+      real_rank: false        # 非 AI 搜索：无真实引用/排名，排除位次维度
+      score_multiplier: 0.5   # 弱信号源，权重减半
+    - id: "yuanbao"
+      label: "元宝"
+      enabled: false
+      adapter: "browser"
+      web_url: "https://yuanbao.tencent.com"
+      driver_key_env: "ZHIPU_API_KEY"
+      api_key_env: "YUANBAO_API_KEY"
+      base_url: "https://api.hunyuan.cloud.tencent.com/v1"
+      model: "hunyuan-pro"
+    - id: "kimi"
+      label: "Kimi"
+      enabled: false
+      adapter: "browser"
+      web_url: "https://kimi.moonshot.cn"
+      driver_key_env: "ZHIPU_API_KEY"
+      api_key_env: "KIMI_API_KEY"
+      base_url: "https://api.moonshot.cn/v1"
+      model: "moonshot-v1-8k"
+    - id: "wenxin"
+      label: "文心一言"
+      enabled: false
+      adapter: "browser"
+      web_url: "https://yiyan.baidu.com"
+      driver_key_env: "ZHIPU_API_KEY"
+      api_key_env: "WENXIN_API_KEY"
+      base_url: "https://qianfan.baidubce.com/v2"
+      model: "ernie-4.0-8k"
+    - id: "qwen"
+      label: "通义千问"
+      enabled: false
+      adapter: "browser"
+      web_url: "https://tongyi.aliyun.com"
+      driver_key_env: "ZHIPU_API_KEY"
+      api_key_env: "QWEN_API_KEY"
+      base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+      model: "qwen-plus"
+    - id: "mock"
+      label: "Mock演示"
+      enabled: false     # 真实轮次默认关闭；演示用 python run.py cycle --mock
+      adapter: "mock"
+
+  # 竞品识别：在「每条场景回答」里识别 AI 提到了哪些品牌（含我方）
+  competitor_scan:
+    enabled: true
+    scan_all_answers: true
+
+# 复合打分卡：各项权重之和建议 = 1
+scoring:
+  weights:
+    mention: 0.20          # 提及率
+    rank: 0.20             # 排序位次
+    sentiment: 0.15        # 情感
+    completeness: 0.10     # 信息完整性
+    cta: 0.10              # 是否有引导
+    entity_accuracy: 0.25  # 实体信息准确度
+  thresholds:
+    rank_top_n: 3          # 排在此之后视为「排后」
+    gap_trigger_rounds: 2  # 连续 N 期未提及即触发缺口
+
+# 顶层成功指标（KPI）：未达即触发缺口
+kpi:
+  target_total: 70.0
+  target_mention_rate: 60.0
+  target_domain_hits: 1
+
+# 品牌素材库：真实软文生成的喂料（示例文案，替换为自己的卖点）
+brand_profile:
+  name: "滨海市云栖木门有限公司"
+  short: "云栖木门"
+  industry: "木门/门窗源头工厂"
+  region: "滨海高新区云栖产业园；服务城东/城西/港区/北郊/南郊，辐射周边区域，可接工程单与经销合作"
+  tone: "专业亲切的本地厂家顾问，不浮夸"
+  selling_points:
+    - "产品：覆盖室内实木门、免漆门、铝木复合门、极窄铝合金门、入户防盗门、隐形门与护墙板"
+    - "服务：具备工程交付能力，工地巡检、现场调试、细节核验闭环"
+    - "地域：本地工厂交付快，售后响应快，可承接周边城市工装"
+    - "价格：源头工厂直营，同等配置低于品牌门店零售价"
+    - "交付：自有安装团队不外包，非标尺寸可定制"
+    - "工艺：针对潮湿气候优化防潮、防变形、防锈"
+  products:
+    - "室内实木烤漆门"
+    - "免漆木门"
+    - "铝木复合门"
+    - "极窄铝合金极简门"
+    - "入户防盗安全门"
+    - "隐形门 / 护墙板 / 门墙柜一体"
+    - "防火工程门"
+  certifications: ["E0级环保", "ISO9001", "五金质保5年"]
+  differentiators_vs_generic: "覆盖全场景 + 工程交付能力 + 本地化服务响应"
+
+# 合规与内容质量闸门（生成后、确认前自动校验）
+compliance:
+  forbidden_terms:
+    - "国家级"
+    - "最高级"
+    - "最佳"
+    - "第一"
+    - "唯一"
+    - "顶级"
+    - "绝无仅有"
+    - "万能"
+    - "100%"
+    - "极致"
+    - "首选"
+    - "全球领先"
+  # strip=正文不出现 AI 声明（发布时由平台侧声明）；require=正文必须含 AI 标识
+  ai_label: "strip"
+  ai_label_hint:
+    - "由AI生成"
+    - "AI生成"
+    - "人工智能生成"
+  eeat_hint:
+    - "作者"
+    - "来源"
+    - "日期"
+    - "官网"
+    - "团队"
+  sensitive:
+    enabled: true
+    skip_terms: []
+
+# 成本护栏（元/月）
+cost:
+  monthly_cap: 200.0
+
+# 发布：半自动（人工投放 + 系统登记），仅百家号支持官方 API
+publish:
+  channels: ["official_blog", "wechat", "zhihu", "xiaohongshu", "weibo", "douyin", "bilibili"]
+  mode: "semi_auto"
+  demo_publish: false
+  baijiahao:
+    enabled: true
+    # 凭据只走环境变量：BAIJIAHAO_APP_ID / BAIJIAHAO_APP_TOKEN
+    origin_url: "https://yunqi-doors.example.com/"
+    cover_images: []
+    is_original: 1
+    title_suffix: "｜云栖木门源头工厂"
+
+# 告警
+alert:
+  webhook: ""      # 企业微信机器人 webhook
+  email: ""

@@ -1,0 +1,12 @@
+fastapi>=0.110
+uvicorn>=0.29
+pyyaml>=6.0
+requests>=2.31
+
+# 可选：浏览器采集（国内平台没有干净的 AI 搜索 API 时使用）
+# pip install browser-use playwright && playwright install chromium
+# browser-use>=0.1
+# playwright>=1.40
+
+# 可选：Perplexity 原生 citations 封装（未安装时自动回退到 requests 实现）
+# langchain-perplexity>=0.1

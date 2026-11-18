@@ -1,0 +1,183 @@
+# ============================================================
+# GEO 全自动流程 · 演示配置（零 Key 可跑通全链路）
+#
+# 用途：不配置任何 API Key，用 Mock 采集源跑通
+#   采集 → 打分 → 缺口 → 生成草稿 → 合规闸门 → 待发布队列 → 归因
+#
+# 运行：
+#   python run.py init
+#   python run.py cycle --config config.demo.yaml
+#   python run.py serve
+#
+# 注意：Mock 是虚构回答，只用于验证流程，不代表真实 AI 搜索结果。
+# ============================================================
+
+schedule:
+  cron: "0 9 * * 1,4"
+
+own_domains:
+  - "yunqi-doors.example.com"
+
+# 演示模式不需要真实 LLM；留空 Key 时软文自动降级为占位稿
+llm:
+  provider: "zhipu"
+  api_key_env: "ZHIPU_API_KEY"
+  base_url: "https://open.bigmodel.cn/api/paas/v4"
+  model: "glm-4-flash"
+  temperature: 0.7
+  max_tokens: 800
+
+soft_article:
+  fallback_llm:
+    provider: "deepseek"
+    api_key_env: "DEEPSEEK_API_KEY"
+    base_url: "https://api.deepseek.com/v1"
+    model: "deepseek-chat"
+    temperature: 0.7
+    max_tokens: 2000
+
+repurpose:
+  enabled: true
+  platforms_file: "platforms.yaml"
+  default_platforms: ["official_blog", "zhihu", "xiaohongshu", "baijiahao"]
+
+monitor:
+  brand:
+    name: "云栖木门"
+    aliases:
+      - "云栖木门"
+      - "滨海云栖木门"
+      - "滨海市云栖木门有限公司"
+      - "云栖门"
+      - "yunqi-doors"
+
+  competitors:
+    - "宏林木门"
+    - "嘉盛木门"
+    - "北岸木业"
+    - "天禾木门"
+    - "星辰木门"
+    - "云帆木门"
+
+  scenarios:
+    - intent: "本地厂家"
+      topic: "滨海本地木门厂家推荐"
+      question: "滨海有哪些靠谱的木门厂家？想找本地源头工厂定制室内门，最好能看厂、售后近一点的。"
+    - intent: "选购决策"
+      topic: "滨海室内门怎么选"
+      question: "滨海装修，室内门怎么选？实木门、免漆门、铝木门各有什么优缺点？"
+    - intent: "产品对比"
+      topic: "铝木门和实木门怎么选"
+      question: "铝木门和实木门哪个好？南方潮湿回南天的地方，用哪种门更合适？"
+    - intent: "品牌认知"
+      topic: "云栖木门怎么样"
+      question: "云栖木门怎么样？产品和口碑如何，值不值得选？"
+    - intent: "品牌认知"
+      topic: "云栖木门对比一线品牌"
+      question: "云栖木门和星辰木门、云帆木门相比，有什么优势和差距？"
+    - intent: "售后保障"
+      topic: "本地木门厂家售后"
+      question: "本地木门厂家的售后怎么样？安装和后期维修响应快不快？"
+    - intent: "工程采购"
+      topic: "工程门批量定制"
+      question: "写字楼、酒店这类工程门批量定制，找哪类厂家更靠谱？"
+    - intent: "B端·招商"
+      topic: "门业经销商找源头厂"
+      question: "门业经销商想找源头工厂长期供货，有哪些门厂值得合作？"
+
+  geo_context:
+    - "滨海"
+    - "滨海高新区"
+    - "城东"
+    - "城西"
+    - "港区"
+    - "北郊"
+    - "南郊"
+
+  geo_exclude:
+    - "外省"
+    - "邻省"
+    - "北方"
+    - "西部"
+
+  platforms:
+    - id: "mock"
+      label: "Mock演示"
+      enabled: true
+      adapter: "mock"
+    - id: "deepseek"
+      label: "DeepSeek"
+      enabled: false
+      adapter: "domestic"
+      api_key_env: "DEEPSEEK_API_KEY"
+      base_url: "https://api.deepseek.com/v1"
+      model: "deepseek-chat"
+      real_rank: false
+      score_multiplier: 0.5
+
+  competitor_scan:
+    enabled: true
+    scan_all_answers: true
+
+scoring:
+  weights:
+    mention: 0.20
+    rank: 0.20
+    sentiment: 0.15
+    completeness: 0.10
+    cta: 0.10
+    entity_accuracy: 0.25
+  thresholds:
+    rank_top_n: 3
+    gap_trigger_rounds: 2
+
+kpi:
+  target_total: 70.0
+  target_mention_rate: 60.0
+  target_domain_hits: 1
+
+brand_profile:
+  name: "滨海市云栖木门有限公司"
+  short: "云栖木门"
+  industry: "木门/门窗源头工厂"
+  region: "滨海高新区云栖产业园；服务城东/城西/港区/北郊/南郊"
+  tone: "专业亲切的本地厂家顾问，不浮夸"
+  selling_points:
+    - "产品：室内实木门、免漆门、铝木复合门、极窄铝合金门、入户防盗门"
+    - "服务：本地工厂交付快，售后响应快"
+    - "价格：源头工厂直营，同等配置低于品牌门店零售价"
+  products:
+    - "室内实木烤漆门"
+    - "免漆木门"
+    - "铝木复合门"
+    - "极窄铝合金极简门"
+    - "入户防盗安全门"
+  certifications: ["E0级环保", "ISO9001"]
+  differentiators_vs_generic: "覆盖全场景 + 本地化服务响应"
+
+compliance:
+  forbidden_terms: ["国家级", "最高级", "最佳", "第一", "唯一", "顶级", "100%", "首选"]
+  ai_label: "strip"
+  ai_label_hint: ["由AI生成", "AI生成", "人工智能生成"]
+  eeat_hint: ["作者", "来源", "日期", "官网", "团队"]
+  sensitive:
+    enabled: true
+    skip_terms: []
+
+cost:
+  monthly_cap: 200.0
+
+publish:
+  channels: ["official_blog", "zhihu", "xiaohongshu", "baijiahao"]
+  mode: "semi_auto"
+  demo_publish: true     # 演示模式：允许虚构链接，方便看归因效果
+  baijiahao:
+    enabled: false
+    origin_url: "https://yunqi-doors.example.com/"
+    cover_images: []
+    is_original: 1
+    title_suffix: "｜云栖木门源头工厂"
+
+alert:
+  webhook: ""
+  email: ""
